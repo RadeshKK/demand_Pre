@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Markers - Demand Prediction Dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <h1>📍 Location Markers Dashboard</h1>
+    </header>
+
+    <!-- Toggle Controls -->
+    <div class="control-panel">
+        <div class="toggle-container">
+            <label class="toggle-item">
+                <input type="checkbox" id="toggleParking" checked>
+                <span class="toggle-label">🅿️ Parking Lots</span>
+            </label>
+            <label class="toggle-item">
+                <input type="checkbox" id="toggleBusStops" checked>
+                <span class="toggle-label">🚌 Bus Stops</span>
+            </label>
+            <label class="toggle-item">
+                <input type="checkbox" id="toggleMallsTemples" checked>
+                <span class="toggle-label">🏢 Malls & Temples</span>
+            </label>
+            <label class="toggle-item">
+                <input type="checkbox" id="toggleApartments" checked>
+                <span class="toggle-label">🏠 Apartments</span>
+            </label>
+            <label class="toggle-item">
+                <input type="checkbox" id="toggleMetroStations" checked>
+                <span class="toggle-label">🚇 Metro Stations</span>
+            </label>
+        </div>
+        <button onclick="window.location.href='/map'" class="btn btn-primary">
+            ← Back to Map
+        </button>
+        <button onclick="window.location.href='/'" class="btn btn-secondary">
+            <i class="fas fa-home"></i> Home
+        </button>
+    </div>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+
+    <script>
+        let map;
+        let markers = {};
+
+        async function initMap() {
+            map = L.map('map').setView([12.9716, 77.5946], 12);
+
+            // Add OpenStreetMap tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            const response = await fetch('static/bangalore_locations.json');
+            const data = await response.json();
+
+            const categoryColors = {
+                parkingLots: "#3498db",
+                busStops: "#e74c3c",
+                mallsTemples: "#2ecc71",
+                apartments: "#9b59b6",
+                metroStations: "#f39c12"
+            };
+
+            function addMarkers(category, locations, color) {
+                markers[category] = locations.map(location => {
+                    const marker = L.circleMarker([location.Latitude, location.Longitude], {
+                        radius: 8,
+                        fillColor: color,
+                        color: color,
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 0.7
+                    }).addTo(map);
+                    
+                    marker.bindPopup(`
+                        <div style="font-family: 'Inter', sans-serif;">
+                            <h4 style="margin: 0 0 8px 0; color: #2c3e50;">${location.Name}</h4>
+                            <p style="margin: 0; color: #7f8c8d; font-size: 12px;">
+                                <strong>Category:</strong> ${category.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                            </p>
+                        </div>
+                    `);
+                    return marker;
+                });
+            }
+
+            for (let category in data) {
+                addMarkers(category, data[category], categoryColors[category]);
+            }
+
+            function toggleMarkers(category, isVisible) {
+                markers[category].forEach(marker => {
+                    if (isVisible) {
+                        marker.addTo(map);
+                    } else {
+                        marker.remove();
+                    }
+                });
+            }
+
+            // Event listeners for toggles
+            document.getElementById("toggleParking").addEventListener("change", function() {
+                toggleMarkers("parkingLots", this.checked);
+            });
+            document.getElementById("toggleBusStops").addEventListener("change", function() {
+                toggleMarkers("busStops", this.checked);
+            });
+            document.getElementById("toggleMallsTemples").addEventListener("change", function() {
+                toggleMarkers("mallsTemples", this.checked);
+            });
+            document.getElementById("toggleApartments").addEventListener("change", function() {
+                toggleMarkers("apartments", this.checked);
+            });
+            document.getElementById("toggleMetroStations").addEventListener("change", function() {
+                toggleMarkers("metroStations", this.checked);
+            });
+        }
+
+        // Initialize map when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+        });
+    </script>
+
+    <style>
+        .toggle-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .toggle-item:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .toggle-item input[type="checkbox"] {
+            margin-right: 8px;
+            transform: scale(1.2);
+        }
+
+        .toggle-label {
+            font-weight: 500;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .toggle-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .toggle-item {
+                justify-content: center;
+            }
+        }
+    </style>
+</body>
+</html>

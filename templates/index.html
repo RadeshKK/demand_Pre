@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demand Prediction Dashboard - Bangalore</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h1>🚀 Demand Prediction Dashboard</h1>
+            <div style="display: flex; gap: 1rem;">
+                <a href="/" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                    <i class="fas fa-home"></i> Home
+                </a>
+                <a href="/dashboard" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                    <i class="fas fa-chart-line"></i> Dashboard
+                </a>
+                <a href="/analytics" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                    <i class="fas fa-analytics"></i> Analytics
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Control Panel -->
+    <div class="control-panel">
+        <button id="manual-btn" class="btn btn-primary">
+            📊 Manual Prediction
+        </button>
+        <button id="load-markers-btn" class="btn btn-success">
+            📍 Load All Markers
+        </button>
+        <button id="toggle-heatmap-btn" class="btn btn-info">
+            🔥 Toggle Heatmap
+        </button>
+    </div>
+
+    <!-- Manual Input Panel -->
+    <div id="manual-input">
+        <h3>Manual Demand Prediction</h3>
+        <div class="form-group">
+            <label for="model-select">Select Model:</label>
+            <select id="model-select" class="form-control">
+                <option value="model1">Model 1</option>
+                <option value="model2">Model 2</option>
+                <option value="model3">Model 3</option>
+                <option value="model4">Model 4</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="latitude">Latitude:</label>
+            <input type="text" id="latitude" class="form-control" placeholder="Enter latitude">
+        </div>
+        <div class="form-group">
+            <label for="longitude">Longitude:</label>
+            <input type="text" id="longitude" class="form-control" placeholder="Enter longitude">
+        </div>
+        <div class="form-group">
+            <label for="time">Time:</label>
+            <input type="time" id="time" class="form-control">
+        </div>
+        <button id="submit-manual" class="btn btn-primary" style="width: 100%;">
+            🔮 Predict Demand
+        </button>
+        <div id="prediction-result"></div>
+    </div>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+
+    <!-- Map Controls -->
+    <div class="map-controls">
+        <button id="toggle-traffic" class="btn btn-info" style="display: none;">
+            🚦 Traffic Layer
+        </button>
+    </div>
+
+    <!-- Scripts -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+    <script src="{{ url_for('static', filename='leaflet_map.js') }}"></script>
+    
+    <script>
+        // Manual prediction functionality
+        document.getElementById("manual-btn").addEventListener("click", function() {
+            const manualInput = document.getElementById("manual-input");
+            manualInput.style.display = manualInput.style.display === "none" ? "block" : "none";
+        });
+
+        document.getElementById("submit-manual").addEventListener("click", async function () {
+            const model = document.getElementById("model-select").value;
+            const latitude = document.getElementById("latitude").value;
+            const longitude = document.getElementById("longitude").value;
+            const time = document.getElementById("time").value;
+            
+            if (!latitude || !longitude || !time) {
+                showNotification("Please enter all values.", "error");
+                return;
+            }
+
+            // Show loading state
+            const submitBtn = document.getElementById("submit-manual");
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="loading"></span> Predicting...';
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch("http://127.0.0.1:5000/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ model: model, latitude: latitude, longitude: longitude, time: time })
+                });
+
+                const result = await response.json();
+                const predictionResult = document.getElementById("prediction-result");
+                predictionResult.innerText = "Predicted Demand: " + result.demand;
+                predictionResult.className = result.demand.toLowerCase();
+                showNotification(`Prediction: ${result.demand} Demand`, "success");
+                
+                // Center map on prediction location
+                if (window.map) {
+                    // Clear any existing prediction markers
+                    if (window.predictionMarker) {
+                        window.map.removeLayer(window.predictionMarker);
+                    }
+                    
+                    window.map.setView([parseFloat(latitude), parseFloat(longitude)], 15);
+                    
+                    // Add a marker at the prediction location
+                    window.predictionMarker = L.marker([parseFloat(latitude), parseFloat(longitude)], {
+                        icon: L.divIcon({
+                            className: 'prediction-marker',
+                            html: `<div style="background: ${result.demand === 'High' ? '#e74c3c' : '#27ae60'}; color: white; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">${result.demand === 'High' ? 'H' : 'L'}</div>`,
+                            iconSize: [30, 30],
+                            iconAnchor: [15, 15]
+                        })
+                    }).addTo(window.map);
+                    
+                    // Add popup with prediction details
+                    window.predictionMarker.bindPopup(`
+                        <div style="font-family: 'Inter', sans-serif; text-align: center;">
+                            <h4 style="margin: 0 0 8px 0; color: #2c3e50;">Prediction Result</h4>
+                            <p style="margin: 0 0 4px 0; font-size: 16px; font-weight: 600; color: ${result.demand === 'High' ? '#e74c3c' : '#27ae60'};">${result.demand} Demand</p>
+                            <p style="margin: 0; font-size: 12px; color: #7f8c8d;">Model: ${model}</p>
+                            <p style="margin: 0; font-size: 12px; color: #7f8c8d;">Time: ${time}</p>
+                            <p style="margin: 0; font-size: 12px; color: #7f8c8d;">Location: ${latitude}, ${longitude}</p>
+                        </div>
+                    `).openPopup();
+                }
+            } catch (error) {
+                showNotification("Error making prediction. Please try again.", "error");
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Navigation buttons
+        document.getElementById("load-markers-btn").addEventListener("click", function () {
+            window.location.href = "all_markers.html";
+        });
+
+        document.getElementById("toggle-heatmap-btn").addEventListener("click", function () {
+            window.location.href = "heatmap.html";
+        });
+
+        // Notification system
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.classList.add('show'), 100);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => document.body.removeChild(notification), 300);
+            }, 3000);
+        }
+
+        // Metro circles are no longer loaded by default
+        // They can be toggled on/off using the "Load All Markers" button
+    </script>
+
+    <script>
+        // Map initialization is handled by leaflet_map.js
+    </script>
+
+    <script>
+        // Manual prediction functionality is handled by the main submit button
+    </script>
+
+</body>
+</html>

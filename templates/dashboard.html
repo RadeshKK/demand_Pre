@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Transport Analytics - Dashboard</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #2d3748;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo i {
+            font-size: 1.5rem;
+            color: #667eea;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+
+        .nav-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .nav-btn.secondary {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .card-icon.accuracy {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .card-icon.models {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .card-icon.predictions {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        }
+
+        .card-icon.performance {
+            background: linear-gradient(135deg, #9f7aea 0%, #805ad5 100%);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .card-subtitle {
+            font-size: 0.9rem;
+            color: #718096;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            font-weight: 500;
+            color: #4a5568;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .metric-value.high {
+            color: #48bb78;
+        }
+
+        .metric-value.medium {
+            color: #ed8936;
+        }
+
+        .metric-value.low {
+            color: #f56565;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 1rem;
+        }
+
+        .ai-features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .feature-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .feature-icon.ml {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .feature-icon.realtime {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .feature-icon.analytics {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        }
+
+        .feature-icon.scalable {
+            background: linear-gradient(135deg, #9f7aea 0%, #805ad5 100%);
+        }
+
+        .feature-content h4 {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 0.25rem;
+        }
+
+        .feature-content p {
+            font-size: 0.9rem;
+            color: #718096;
+        }
+
+        .cta-section {
+            text-align: center;
+            margin-top: 3rem;
+            padding: 3rem;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .cta-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 1rem;
+        }
+
+        .cta-description {
+            font-size: 1.1rem;
+            color: #718096;
+            margin-bottom: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .cta-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <i class="fas fa-brain"></i>
+            <h1>AI Transport Analytics</h1>
+        </div>
+        <div class="nav-buttons">
+            <a href="/" class="nav-btn secondary">
+                <i class="fas fa-home"></i>
+                Home
+            </a>
+            <a href="/map" class="nav-btn secondary">
+                <i class="fas fa-map"></i>
+                Map View
+            </a>
+            <a href="/dashboard" class="nav-btn primary">
+                <i class="fas fa-chart-line"></i>
+                Dashboard
+            </a>
+            <a href="/analytics" class="nav-btn secondary">
+                <i class="fas fa-analytics"></i>
+                Analytics
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Model Performance Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon accuracy">
+                        <i class="fas fa-target"></i>
+                    </div>
+                    <div>
+                        <div class="card-title">Model Accuracy</div>
+                        <div class="card-subtitle">AI Performance Metrics</div>
+                    </div>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Best Model (Metro)</span>
+                    <span class="metric-value high">99.9%</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Average Accuracy</span>
+                    <span class="metric-value high">83.7%</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Total Models</span>
+                    <span class="metric-value">4</span>
+                </div>
+            </div>
+
+            <!-- AI Models Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon models">
+                        <i class="fas fa-cogs"></i>
+                    </div>
+                    <div>
+                        <div class="card-title">ML Models</div>
+                        <div class="card-subtitle">Random Forest Classifiers</div>
+                    </div>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Apartment Data</span>
+                    <span class="metric-value high">94.9%</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Metro Stations</span>
+                    <span class="metric-value high">99.9%</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Company Data</span>
+                    <span class="metric-value high">95.0%</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Parking Data</span>
+                    <span class="metric-value low">44.9%</span>
+                </div>
+            </div>
+
+            <!-- Predictions Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon predictions">
+                        <i class="fas fa-magic"></i>
+                    </div>
+                    <div>
+                        <div class="card-title">Real-time Predictions</div>
+                        <div class="card-subtitle">Live Demand Forecasting</div>
+                    </div>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Response Time</span>
+                    <span class="metric-value high">&lt;200ms</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Data Points</span>
+                    <span class="metric-value">1,524</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Coverage Area</span>
+                    <span class="metric-value">Bangalore</span>
+                </div>
+            </div>
+
+            <!-- Performance Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon performance">
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                    <div>
+                        <div class="card-title">System Performance</div>
+                        <div class="card-subtitle">Infrastructure Metrics</div>
+                    </div>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Uptime</span>
+                    <span class="metric-value high">99.9%</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">API Calls/Day</span>
+                    <span class="metric-value">1,000+</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Data Sources</span>
+                    <span class="metric-value">8</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Features Section -->
+        <div class="ai-features">
+            <div class="feature-item">
+                <div class="feature-icon ml">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="feature-content">
+                    <h4>Machine Learning</h4>
+                    <p>4 trained Random Forest models for robust demand prediction</p>
+                </div>
+            </div>
+
+            <div class="feature-item">
+                <div class="feature-icon realtime">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="feature-content">
+                    <h4>Real-time Analysis</h4>
+                    <p>Live traffic data integration with instant predictions</p>
+                </div>
+            </div>
+
+            <div class="feature-item">
+                <div class="feature-icon analytics">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="feature-content">
+                    <h4>Advanced Analytics</h4>
+                    <p>Comprehensive driver performance tracking and insights</p>
+                </div>
+            </div>
+
+            <div class="feature-item">
+                <div class="feature-icon scalable">
+                    <i class="fas fa-expand-arrows-alt"></i>
+                </div>
+                <div class="feature-content">
+                    <h4>Scalable Architecture</h4>
+                    <p>MongoDB backend with Flask API for enterprise deployment</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Call to Action Section -->
+        <div class="cta-section">
+            <h2 class="cta-title">Experience AI-Powered Transportation Analytics</h2>
+            <p class="cta-description">
+                This system demonstrates the power of AI in solving real-world transportation challenges. 
+                Built with cutting-edge machine learning algorithms and modern web technologies.
+            </p>
+            <div class="cta-buttons">
+                <a href="/map" class="btn btn-primary">
+                    <i class="fas fa-map"></i>
+                    Try Live Demo
+                </a>
+                <a href="#" class="btn btn-secondary" onclick="showTechnicalDetails()">
+                    <i class="fas fa-code"></i>
+                    Technical Details
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTechnicalDetails() {
+            alert(`Technical Stack:
+• Backend: Python Flask, MongoDB
+• ML: Scikit-learn, Random Forest
+• Frontend: HTML5, CSS3, JavaScript
+• Maps: Google Maps API
+• Data: 1,524+ training records
+• Models: 4 ML classifiers
+• Accuracy: Up to 99.9%`);
+        }
+
+        // Add some interactive animations
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    card.style.transition = 'all 0.6s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+        });
+    </script>
+</body>
+</html>

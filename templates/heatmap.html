@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heatmap Visualization - Demand Prediction Dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <h1>🔥 Heatmap Visualization</h1>
+    </header>
+
+    <!-- Control Panel -->
+    <div class="control-panel">
+        <button onclick="window.location.href='/map'" class="btn btn-primary">
+            ← Back to Map
+        </button>
+        <button onclick="window.location.href='/'" class="btn btn-secondary">
+            <i class="fas fa-home"></i> Home
+        </button>
+        <button id="toggleHeatmap" class="btn btn-info">
+            🔥 Toggle Heatmap
+        </button>
+    </div>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+
+
+    <script>
+        let map;
+        let heatmapLayer;
+        let isHeatmapVisible = false;
+
+        // Sample heatmap data points (latitude, longitude, intensity)
+        const heatmapData = [
+            [12.9716, 77.5946, 0.9],
+            [12.9871126, 77.7537582, 0.9],
+            [12.9856768, 77.7470262, 0.9],
+            [12.9876393, 77.7377718, 0.9],
+            [12.9811949, 77.7275361, 0.9],
+            [12.9766408, 77.7248845, 0.9],
+            [12.977594, 77.7155586, 0.9],
+            [12.9809532, 77.7087519, 0.9],
+            [12.9888029, 77.711326, 0.9],
+            [12.9756, 77.6066, 0.8],
+            [12.9784, 77.5955, 0.8],
+            [12.9796, 77.5907, 0.8],
+            [12.9763, 77.5704, 0.7],
+            [12.9772, 77.5558, 0.7],
+            [12.9749, 77.5451, 0.6],
+            [12.9698, 77.5360, 0.6],
+            [12.9593, 77.5286, 0.5],
+            [12.9486, 77.5149, 0.5],
+            [12.9435, 77.5047, 0.4],
+            [12.9354, 77.5124, 0.4]
+        ];
+
+        function initMap() {
+            map = L.map('map').setView([12.9716, 77.5946], 13);
+
+            // Add OpenStreetMap tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            // Initialize heatmap layer
+            heatmapLayer = L.heatLayer(heatmapData, {
+                radius: 25,
+                blur: 15,
+                maxZoom: 15,
+                minOpacity: 0.3,
+                gradient: {
+                    0.0: 'rgba(255, 0, 0, 0)',
+                    0.2: 'rgba(255, 0, 0, 0.2)',
+                    0.4: 'rgba(255, 0, 0, 0.4)',
+                    0.6: 'rgba(255, 0, 0, 0.6)',
+                    0.8: 'rgba(255, 0, 0, 0.8)',
+                    1.0: 'rgba(255, 0, 0, 1)'
+                }
+            });
+        }
+
+        function toggleHeatmap() {
+            if (isHeatmapVisible) {
+                map.removeLayer(heatmapLayer);
+                document.getElementById('toggleHeatmap').innerHTML = '🔥 Show Heatmap';
+                isHeatmapVisible = false;
+            } else {
+                map.addLayer(heatmapLayer);
+                document.getElementById('toggleHeatmap').innerHTML = '🔥 Hide Heatmap';
+                isHeatmapVisible = true;
+            }
+        }
+
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.classList.add('show'), 100);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => document.body.removeChild(notification), 300);
+            }, 3000);
+        }
+
+        // Event listeners
+        document.getElementById('toggleHeatmap').addEventListener('click', toggleHeatmap);
+
+
+        // Initialize map when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+        });
+    </script>
+
+</body>
+</html>
